@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stampede Detection &amp; Fire Alert System — PC Monitor</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-dot" id="connDot"></div>
+      <div>
+        <h1>Stampede &amp; Fire Safety Command</h1>
+        <p class="subtitle">Raspberry Pi 4B Edge AI (CSRNet v3) + MQ-135 + HW-484 v0.2</p>
+      </div>
+    </div>
+
+    <form class="conn-form" id="connForm">
+      <span class="tag" id="transportTag">MODE: AUTO</span>
+      <label for="piUrl">Pi Backend URL</label>
+      <input
+        id="piUrl"
+        type="text"
+        value="http://quantumhub:5000"
+        placeholder="http://quantumhub:5000"
+        spellcheck="false"
+      />
+      <button type="submit" class="btn btn-primary" id="connectBtn">Connect</button>
+      <span class="conn-badge" id="connStatus">DISCONNECTED</span>
+    </form>
+  </header>
+
+  <main class="container">
+    <!-- Status Banner -->
+    <section class="status-banner status-safe" id="statusBanner">
+      <div class="status-banner-left">
+        <span class="status-pill" id="statusText">WAITING FOR DATA</span>
+        <p class="action-text" id="recommendedAction">
+          Connect to your Raspberry Pi 4B backend URL above (e.g. http://raspberrypi.local:5000).
+        </p>
+      </div>
+      <div class="status-flags">
+        <span class="flag-chip" id="flagStampede">STAMPEDE: OFF</span>
+        <span class="flag-chip" id="flagFire">FIRE ALERT: OFF</span>
+        <span class="flag-chip" id="flagSound">SOUND: CALM</span>
+      </div>
+    </section>
+
+    <!-- Mock Test Bar (shown only when backend runs with --mock) -->
+    <section class="card mock-bar hidden" id="mockBar">
+      <div class="card-header">
+        <h2>Simulation Controls (--mock mode active)</h2>
+        <span class="tag">Testing</span>
+      </div>
+      <div class="mock-controls">
+        <button type="button" class="btn btn-ghost" data-preset="normal">Normal / Safe</button>
+        <button type="button" class="btn btn-warn" data-preset="warning">Crowded Warning</button>
+        <button type="button" class="btn btn-danger" data-preset="stampede">Simulate Stampede</button>
+        <button type="button" class="btn btn-danger" data-preset="fire">Simulate Fire (MQ-135)</button>
+        <button type="button" class="btn btn-danger" data-preset="critical">Critical (Fire + Stampede)</button>
+      </div>
+    </section>
+
+    <!-- Primary KPI Grid -->
+    <section class="grid-top">
+      <!-- Safety Score Gauge -->
+      <article class="card score-card">
+        <div class="card-header">
+          <h2>Safety Score</h2>
+          <span class="tag" id="riskLevelTag">RISK: --</span>
+        </div>
+        <div class="gauge-wrap">
+          <svg class="gauge" viewBox="0 0 180 180">
+            <circle class="gauge-bg" cx="90" cy="90" r="74" />
+            <circle class="gauge-arc" id="gaugeArc" cx="90" cy="90" r="74" />
+          </svg>
+          <div class="gauge-center">
+            <div class="gauge-value" id="safetyScoreVal">--</div>
+            <div class="gauge-label">out of 100</div>
+          </div>
+        </div>
+        <div class="breakdown" id="scoreBreakdown">
+          <div class="break-row">
+            <span>Crowd Penalty</span>
+            <strong id="penCrowd">-0.0</strong>
+          </div>
+          <div class="break-row">
+            <span>Density / Surge</span>
+            <strong id="penDensity">-0.0</strong>
+          </div>
+          <div class="break-row">
+            <span>HW-484 Sound</span>
+            <strong id="penSound">-0.0</strong>
+          </div>
+          <div class="break-row">
+            <span>MQ-135 Fire / Gas</span>
+            <strong id="penFire">-0.0</strong>
+          </div>
+        </div>
+      </article>
+
+      <!-- Live CSI Camera + CSRNet Density Heatmap -->
+      <article class="card video-card">
+        <div class="card-header">
+          <h2>CSI Camera &amp; CSRNet Density Feed</h2>
+          <div class="feed-controls">
+            <button type="button" class="btn btn-small active" id="btnRaw">Raw CSI (24 FPS)</button>
+            <button type="button" class="btn btn-small" id="btnHeatmap">Heatmap (3s)</button>
+          </div>
+        </div>
+        <div class="video-frame-wrap">
+          <img id="videoStream" alt="Live Raspberry Pi CSI camera stream" />
+          <div class="video-placeholder" id="videoPlaceholder">
+            Waiting for video stream from Raspberry Pi...
+          </div>
+        </div>
+        <div class="video-meta">
+          <span id="metaCamBackend">Camera: --</span>
+          <span id="metaInference">CSRNet: -- ms</span>
+          <span id="metaRuntime">Runtime: --</span>
+        </div>
+      </article>
+    </section>
+
+    <!-- Sensor & AI Telemetry Cards -->
+    <section class="grid-sensors">
+      <article class="card metric-card">
+        <div class="card-header">
+          <h3>CSRNet v3 Crowd Analysis</h3>
+          <span class="tag">CSI Camera</span>
+        </div>
+        <div class="big-metric" id="crowdCount">--</div>
+        <p class="metric-sub">Estimated Head Count</p>
+        <div class="kv-list">
+          <div><span>Peak Density</span><strong id="peakDensity">--</strong></div>
+          <div><span>Surge Delta (10s)</span><strong id="surgeDelta">--</strong></div>
+          <div><span>Input Size</span><strong id="inputRes">--</strong></div>
+        </div>
+      </article>
+
+      <article class="card metric-card">
+        <div class="card-header">
+          <h3>MQ-135 Gas / Smoke Sensor</h3>
+          <span class="tag" id="mqPinTag">GPIO --</span>
+        </div>
+        <div class="big-metric" id="mqStateText">--</div>
+        <p class="metric-sub">Digital Output (DO) Status</p>
+        <div class="kv-list">
+          <div><span>Raw Pin Logic</span><strong id="mqRawLogic">--</strong></div>
+          <div><span>Fire Confirmed</span><strong id="mqConfirmed">--</strong></div>
+          <div><span>Active Duration</span><strong id="mqDuration">--</strong></div>
+        </div>
+      </article>
+
+      <article class="card metric-card">
+        <div class="card-header">
+          <h3>HW-484 v0.2 Sound Sensor</h3>
+          <span class="tag" id="hwPinTag">GPIO --</span>
+        </div>
+        <div class="big-metric" id="hwPanicLevel">--</div>
+        <p class="metric-sub">Digital Output (DO) Panic Monitor</p>
+        <div class="kv-list">
+          <div><span>Raw Pin Logic</span><strong id="hwRawLogic">--</strong></div>
+          <div><span>Pulses (10s window)</span><strong id="hwPulses">--</strong></div>
+          <div><span>GPIO Backend</span><strong id="gpioBackend">--</strong></div>
+        </div>
+      </article>
+    </section>
+
+    <!-- Chart & Alert Log -->
+    <section class="grid-bottom">
+      <article class="card">
+        <div class="card-header">
+          <h2>Safety Score &amp; Crowd Trend</h2>
+          <span class="tag">Live Telemetry</span>
+        </div>
+        <canvas id="trendChart" width="640" height="240"></canvas>
+      </article>
+
+      <article class="card">
+        <div class="card-header">
+          <h2>Recent Alerts</h2>
+          <span class="tag" id="alertCountTag">0 events</span>
+        </div>
+        <ul class="alert-list" id="alertList">
+          <li class="empty">No alerts recorded yet.</li>
+        </ul>
+      </article>
+    </section>
+
+    <!-- Raw JSON Output Inspector -->
+    <section class="card">
+      <div class="card-header">
+        <h2>Backend JSON Output (<code>/api/status</code>)</h2>
+        <button type="button" class="btn btn-small" id="copyJsonBtn">Copy JSON</button>
+      </div>
+      <pre class="json-box" id="jsonInspector">{ "status": "waiting for connection..." }</pre>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

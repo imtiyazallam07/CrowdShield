@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sentinel — Venue Safety Overview</title>
+  <link rel="stylesheet" href="sentinel.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Left Sidebar -->
+    <aside class="sidebar">
+      <div>
+        <div class="brand">
+          <div class="brand-badge" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              <path d="m9 12 2 2 4-4"/>
+            </svg>
+          </div>
+          <span class="brand-name">sentinel</span>
+        </div>
+
+        <nav class="nav" aria-label="Main navigation">
+          <button type="button" class="nav-item active" data-tab="overview">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+              <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+              <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+              <rect x="14" y="14" width="7" height="7" rx="1.5"/>
+            </svg>
+            <span>Overview</span>
+          </button>
+
+          <button type="button" class="nav-item" data-tab="alerts">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/>
+              <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+            </svg>
+            <span>Alerts</span>
+            <span class="nav-badge hidden" id="navAlertBadge">0</span>
+          </button>
+
+          <button type="button" class="nav-item" data-tab="history">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+              <path d="M3 3v5h5"/>
+              <path d="M12 7v5l3 2"/>
+            </svg>
+            <span>History</span>
+          </button>
+
+          <button type="button" class="nav-item" data-tab="settings">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="4" y1="6" x2="20" y2="6"/>
+              <line x1="4" y1="12" x2="20" y2="12"/>
+              <line x1="4" y1="18" x2="20" y2="18"/>
+              <circle cx="8" cy="6" r="2" fill="#fff"/>
+              <circle cx="16" cy="12" r="2" fill="#fff"/>
+              <circle cx="10" cy="18" r="2" fill="#fff"/>
+            </svg>
+            <span>Settings</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="device-pill">
+          <div class="device-status">
+            <span class="dot dot-offline" id="sidebarDot"></span>
+            <strong id="sidebarStatus">Connecting...</strong>
+          </div>
+          <span class="device-sub">Raspberry Pi 4B</span>
+        </div>
+
+        <button type="button" class="help-link" id="openHelpBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"/>
+            <path d="M9.5 9.5a2.5 2.5 0 0 1 5 .5c0 1.5-2.5 2-2.5 3.5"/>
+            <circle cx="12" cy="17" r=".6" fill="currentColor"/>
+          </svg>
+          <span>Help &amp; support</span>
+        </button>
+        <div class="platform-tag">EDGE-AI SAFETY PLATFORM</div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="workspace">
+      <header class="topbar">
+        <div class="venue-bar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 21s-6-5.3-6-10a6 6 0 1 1 12 0c0 4.7-6 10-6 10z"/>
+            <circle cx="12" cy="11" r="2"/>
+          </svg>
+          <span id="venueTitle">City Convention Centre</span>
+        </div>
+
+        <div class="topbar-actions">
+          <a href="dev.html" class="dev-link" title="Open technical telemetry view">Developer view</a>
+          <span class="conn-pill offline" id="connPill">
+            <span class="dot" id="connDot"></span>
+            <span id="connLabel">Connecting</span>
+          </span>
+          <button type="button" class="icon-btn" id="bellBtn" title="View alerts" aria-label="View alerts">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/>
+              <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- TAB: OVERVIEW -->
+      <main class="content tab-panel active" id="tab-overview">
+        <div class="page-head">
+          <div>
+            <h1>Safety overview</h1>
+            <p class="page-sub">One clear view. A safer venue.</p>
+          </div>
+          <div class="page-meta">
+            <div id="todayDate">--</div>
+            <div id="lastUpdated">Waiting for live data...</div>
+          </div>
+        </div>
+
+        <!-- Row 1: Live Camera + Safety Score -->
+        <section class="row-top">
+          <article class="card camera-card">
+            <div class="card-head">
+              <div class="card-title-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="2" y="6" width="14" height="12" rx="2"/>
+                  <path d="m16 10 6-3v10l-6-3z"/>
+                </svg>
+                <h2>Live camera</h2>
+              </div>
+              <span class="live-badge" id="liveBadge">
+                <span class="dot"></span>
+                <span id="liveBadgeText">LIVE</span>
+              </span>
+            </div>
+
+            <div class="video-stage" id="videoStage">
+              <img id="videoStream" alt="Live venue camera feed" />
+              <div class="video-empty" id="videoEmpty">Waiting for camera stream...</div>
+              <div class="overlay-pill top-left">
+                <span class="dot dot-online"></span>
+                <span id="camLabelPill">CAM 01 · Main entrance</span>
+              </div>
+              <div class="overlay-pill bottom-left" id="camTimePill">-- --- ----  --:--:--</div>
+            </div>
+
+            <div class="camera-foot">
+              <div class="view-switch">
+                <span class="foot-label">View</span>
+                <div class="segmented" role="group" aria-label="Camera view mode">
+                  <button type="button" class="seg-btn active" id="btnOriginal">Original</button>
+                  <button type="button" class="seg-btn" id="btnHeatmap">Heatmap</button>
+                </div>
+              </div>
+              <div class="foot-right">
+                <span class="fps-label" id="fpsLabel">24 FPS</span>
+                <button type="button" class="icon-btn small" id="fullscreenBtn" title="Fullscreen camera" aria-label="Fullscreen camera">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M4 9V4h5"/>
+                    <path d="M20 9V4h-5"/>
+                    <path d="M4 15v5h5"/>
+                    <path d="M20 15v5h-5"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </article>
+
+          <article class="card score-card">
+            <div class="card-head">
+              <h2>Safety Score</h2>
+              <button type="button" class="info-btn" id="scoreInfoBtn" title="How Safety Score works" aria-label="How Safety Score works">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="9"/>
+                  <line x1="12" y1="11" x2="12" y2="16"/>
+                  <circle cx="12" cy="8" r=".6" fill="currentColor"/>
+                </svg>
+              </button>
+            </div>
+
+            <!-- 3-Segment Semi-Circular Gauge -->
+            <div class="arc-gauge-wrap">
+              <svg class="arc-gauge" viewBox="0 0 260 150" aria-hidden="true">
+                <!-- Left segment: Critical (180 deg -> 122 deg) -->
+                <path id="segRed" class="gauge-seg seg-red" fill="none" stroke-width="13" stroke-linecap="round" />
+                <!-- Middle segment: Warning (116 deg -> 64 deg) -->
+                <path id="segAmber" class="gauge-seg seg-amber" fill="none" stroke-width="13" stroke-linecap="round" />
+                <!-- Right segment: Safe (58 deg -> 0 deg) -->
+                <path id="segGreen" class="gauge-seg seg-green" fill="none" stroke-width="13" stroke-linecap="round" />
+                <!-- Indicator dot -->
+                <circle id="gaugeKnob" cx="225" cy="130" r="8" fill="#ffffff" stroke="#188c4b" stroke-width="4" />
+              </svg>
+              <div class="arc-score-text">
+                <div class="score-number" id="safetyScoreVal">--</div>
+                <div class="score-sub">out of 100</div>
+              </div>
+            </div>
+
+            <div class="status-center">
+              <span class="status-chip chip-safe" id="statusChip">✓ SAFE</span>
+              <h3 class="status-headline" id="statusHeadline">Waiting for readings</h3>
+              <p class="status-desc" id="statusSummary">Connecting to your venue safety monitor...</p>
+            </div>
+
+            <div class="action-box box-safe" id="actionBox">
+              <span class="action-icon" id="actionIcon">✓</span>
+              <span id="recommendedAction">Keep monitoring as usual.</span>
+            </div>
+          </article>
+        </section>
+
+        <!-- Row 2: 3 Simple Metric Cards -->
+        <section class="row-metrics">
+          <article class="card metric-card">
+            <div class="metric-head">
+              <span>Crowd count</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                <circle cx="9" cy="7" r="4"/>
+                <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+                <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+              </svg>
+            </div>
+            <div class="metric-value-row">
+              <span class="metric-big" id="crowdCount">--</span>
+              <span class="metric-unit">people</span>
+            </div>
+            <p class="metric-note" id="crowdNote">Waiting for camera count</p>
+          </article>
+
+          <article class="card metric-card">
+            <div class="metric-head">
+              <span>Smoke &amp; gas</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M8 14c0-2 2-3 2-5s-2-3-2-5"/>
+                <path d="M12 14c0-2 2-3 2-5s-2-3-2-5"/>
+                <path d="M16 14c0-2 2-3 2-5s-2-3-2-5"/>
+                <path d="M5 18h14"/>
+              </svg>
+            </div>
+            <div class="metric-value-row">
+              <span class="metric-big state-good" id="smokeStatus">--</span>
+            </div>
+            <p class="metric-note" id="smokeNote">Checking air quality</p>
+          </article>
+
+          <article class="card metric-card">
+            <div class="metric-head">
+              <span>Panic noise</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="9" y="2" width="6" height="11" rx="3"/>
+                <path d="M5 10a7 7 0 0 0 14 0"/>
+                <line x1="12" y1="17" x2="12" y2="22"/>
+              </svg>
+            </div>
+            <div class="metric-value-row">
+              <span class="metric-big state-good" id="panicStatus">--</span>
+            </div>
+            <p class="metric-note" id="panicNote">0 panic bursts in the last 10 sec</p>
+          </article>
+        </section>
+
+        <!-- Row 3: Recent Activity + Emergency Plan -->
+        <section class="row-bottom">
+          <article class="card activity-card">
+            <div class="card-head">
+              <h2>Recent activity</h2>
+              <button type="button" class="link-btn" id="viewHistoryBtn">View history &rsaquo;</button>
+            </div>
+            <ul class="activity-list" id="activityList">
+              <li class="activity-row">
+                <span class="act-time">--:--</span>
+                <span class="act-icon ok">✓</span>
+                <span class="act-msg">Waiting for live venue updates...</span>
+                <span class="act-pill pill-normal">Ready</span>
+              </li>
+            </ul>
+          </article>
+
+          <article class="card unsafe-card">
+            <div class="unsafe-head">
+              <span class="warn-tri">⚠</span>
+              <h2>See something unsafe?</h2>
+            </div>
+            <p class="unsafe-desc">
+              Do not wait for an alert. Follow your venue's emergency plan if you see danger.
+            </p>
+            <button type="button" class="emergency-cta" id="openEmergencyBtn">
+              <span>View emergency steps</span>
+              <span>&rarr;</span>
+            </button>
+          </article>
+        </section>
+
+        <footer class="bottom-bar">
+          <div class="bottom-left">
+            <span class="dot dot-offline" id="footerDot"></span>
+            <span id="footerStatus">Waiting for camera and sensors</span>
+          </div>
+          <div class="bottom-right">Live venue monitor · All times local</div>
+        </footer>
+      </main>
+
+      <!-- TAB: ALERTS -->
+      <main class="content tab-panel" id="tab-alerts">
+        <div class="page-head">
+          <div>
+            <h1>Alerts</h1>
+            <p class="page-sub">Clear record of warnings and emergencies.</p>
+          </div>
+        </div>
+        <article class="card">
+          <ul class="activity-list" id="fullAlertsList">
+            <li class="activity-row">
+              <span class="act-time">--:--</span>
+              <span class="act-icon ok">✓</span>
+              <span class="act-msg">No alerts recorded. Venue is safe.</span>
+              <span class="act-pill pill-normal">Clear</span>
+            </li>
+          </ul>
+        </article>
+      </main>
+
+      <!-- TAB: HISTORY -->
+      <main class="content tab-panel" id="tab-history">
+        <div class="page-head">
+          <div>
+            <h1>History</h1>
+            <p class="page-sub">Safety Score and crowd levels over recent minutes.</p>
+          </div>
+        </div>
+        <article class="card">
+          <div class="card-head">
+            <h2>Safety Score &amp; Crowd Trend</h2>
+            <span class="foot-label">Green: Safety Score · Blue: Crowd Count</span>
+          </div>
+          <canvas id="historyChart" width="900" height="280"></canvas>
+        </article>
+      </main>
+
+      <!-- TAB: SETTINGS -->
+      <main class="content tab-panel" id="tab-settings">
+        <div class="page-head">
+          <div>
+            <h1>Settings</h1>
+            <p class="page-sub">Venue labels and Raspberry Pi connection.</p>
+          </div>
+        </div>
+        <article class="card settings-card">
+          <form id="settingsForm" class="settings-form">
+            <div class="field">
+              <label for="inputVenueName">Venue name</label>
+              <input id="inputVenueName" type="text" value="City Convention Centre" />
+            </div>
+            <div class="field">
+              <label for="inputCamLabel">Camera label</label>
+              <input id="inputCamLabel" type="text" value="CAM 01 · Main entrance" />
+            </div>
+            <div class="field">
+              <label for="inputPiUrl">Raspberry Pi address</label>
+              <input id="inputPiUrl" type="text" value="http://quantumhub:5000" />
+            </div>
+            <div class="settings-actions">
+              <button type="submit" class="btn-save">Save &amp; reconnect</button>
+              <a href="dev.html" class="btn-secondary">Open developer view (dev.html)</a>
+            </div>
+          </form>
+        </article>
+      </main>
+    </div>
+  </div>
+
+  <!-- Emergency Steps / Score Info Modal -->
+  <div class="modal-backdrop hidden" id="modalBackdrop" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="modalTitle">Emergency Action Guide</h2>
+        <button type="button" class="icon-btn small" id="closeModalBtn" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <script src="sentinel.js"></script>
+</body>
+</html>

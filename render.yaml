@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: stampede-fire-sentinel
+    runtime: python
+    plan: free
+    buildCommand: pip install -r render_app/requirements.txt
+    startCommand: gunicorn --chdir render_app --worker-class gthread --threads 12 --workers 1 --timeout 120 --bind 0.0.0.0:$PORT app:app
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: RENDER_SECRET
+        value: ""

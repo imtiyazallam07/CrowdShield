@@ -1,0 +1,14 @@
+# Raspberry Pi 4B Python dependencies (Python 3.13 aarch64 compatible)
+flask>=3.0.0
+numpy>=1.24.0
+opencv-python-headless>=4.8.0
+
+# Google LiteRT runtime for Raspberry Pi 4B (replaces legacy tflite-runtime on Python 3.12+)
+ai-edge-litert>=2.0.0
+
+# GPIO libraries for Raspberry Pi 4B (Raspberry Pi OS Bookworm uses lgpio backend)
+gpiozero>=2.0.1
+lgpio>=0.2.2.0
+
+# Note: Install Picamera2 via apt on Raspberry Pi OS:
+#   sudo apt update && sudo apt install -y python3-picamera2

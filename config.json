@@ -1,0 +1,65 @@
+{
+  "render": {
+    "url": "https://YOUR-RENDER-APP.onrender.com",
+    "secret": "",
+    "push_raw_frames": true,
+    "raw_stream_fps": 6,
+    "timeout_sec": 4.0,
+    "frame_queue_max": 1,
+    "telemetry_queue_max": 2
+  },
+  "paths": {
+    "model_path": "model_qnrf_int8.tflite",
+    "snapshot_dir": "snapshots",
+    "log_dir": "logs"
+  },
+  "gpio": {
+    "mq135_do_pin": 17,
+    "mq135_active_low": true,
+    "mq135_debounce_sec": 2.0,
+    "hw484_do_pin": 23,
+    "hw484_active_low": false,
+    "hw484_poll_interval_sec": 0.02,
+    "hw484_window_sec": 10.0,
+    "hw484_warning_pulses": 3,
+    "hw484_panic_pulses": 6,
+    "enable_output_actuators": true,
+    "buzzer_pin": 18,
+    "alert_led_pin": 22,
+    "safe_led_pin": 24
+  },
+  "camera": {
+    "source": "auto",
+    "index": 0,
+    "capture_width": 640,
+    "capture_height": 480,
+    "fps": 24,
+    "default_video_mode": "raw",
+    "inference_width": 320,
+    "inference_height": 240,
+    "inference_interval_sec": 3.0,
+    "tflite_num_threads": 4
+  },
+  "safety": {
+    "crowd_warning_count": 25.0,
+    "crowd_critical_count": 50.0,
+    "crowd_surge_window_sec": 10.0,
+    "crowd_surge_delta": 10.0,
+    "peak_density_warning": 0.25,
+    "peak_density_critical": 0.5,
+    "penalty_max_crowd": 45.0,
+    "penalty_max_density_or_surge": 15.0,
+    "penalty_max_sound": 20.0,
+    "penalty_fire_confirmed": 50.0,
+    "penalty_fire_suspected": 20.0
+  },
+  "server": {
+    "host": "0.0.0.0",
+    "port": 5000,
+    "jpeg_quality": 70,
+    "history_max_points": 120,
+    "alert_history_max": 100,
+    "save_alert_snapshots": true,
+    "snapshot_cooldown_sec": 10.0
+  }
+}
