@@ -1,10 +1,10 @@
 {
   "render": {
-    "url": "https://YOUR-RENDER-APP.onrender.com",
+    "url": "https://stampede-detected-and-fire-alert-system.onrender.com",
     "secret": "",
     "push_raw_frames": true,
-    "raw_stream_fps": 6,
-    "timeout_sec": 4.0,
+    "raw_stream_fps": 15,
+    "timeout_sec": 10.0,
     "frame_queue_max": 1,
     "telemetry_queue_max": 2
   },
@@ -26,18 +26,29 @@
     "enable_output_actuators": true,
     "buzzer_pin": 18,
     "alert_led_pin": 22,
-    "safe_led_pin": 24
+    "safe_led_pin": 25,
+    "button_pin": 24,
+    "button_active_low": false,
+    "button_debounce_sec": 0.02,
+    "button_long_press_sec": 3.0,
+    "button_verbose_press_sec": 10.0,
+    "button_multi_tap_window_sec": 1.5,
+    "button_restart_taps": 5,
+    "button_service_name": "stampede-render.service"
   },
   "camera": {
     "source": "auto",
     "index": 0,
     "capture_width": 640,
     "capture_height": 480,
+    "stream_width": 160,
+    "stream_height": 120,
     "fps": 24,
     "default_video_mode": "raw",
-    "inference_width": 320,
-    "inference_height": 240,
-    "inference_interval_sec": 3.0,
+    "inference_use_original_resolution": true,
+    "inference_width": 640,
+    "inference_height": 480,
+    "inference_interval_sec": 1.0,
     "tflite_num_threads": 4
   },
   "safety": {
@@ -56,10 +67,16 @@
   "server": {
     "host": "0.0.0.0",
     "port": 5000,
-    "jpeg_quality": 70,
+    "jpeg_quality": 60,
     "history_max_points": 120,
     "alert_history_max": 100,
     "save_alert_snapshots": true,
     "snapshot_cooldown_sec": 10.0
+  },
+  "logging": {
+    "file": "logs.txt",
+    "max_bytes": 10485760,
+    "backup_count": 0,
+    "verbose": false
   }
 }

@@ -74,8 +74,18 @@ python3 -m venv --system-site-packages .venv
 source .venv/bin/activate
 pip install --upgrade pip
 pip install -r pi_sender/requirements.txt
-chmod +x run_pi.sh
+chmod +x run_pi.sh install_autostart.sh
 ./run_pi.sh
+```
+
+### Auto-Start on Raspberry Pi Boot (`systemd`)
+To start sending automatically on boot (waits patiently for internet if offline at boot without quitting):
+```bash
+./install_autostart.sh
+```
+Check live startup logs anytime with:
+```bash
+journalctl -u stampede-render.service -f
 ```
 
 Then open your Render URL in any browser:

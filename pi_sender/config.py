@@ -48,6 +48,7 @@ def load_config(config_path: Optional[Path | str] = None) -> Dict[str, Any]:
     camera = raw.get("camera", {})
     safety = raw.get("safety", {})
     server = raw.get("server", {})
+    logging_cfg = raw.get("logging", {})
 
     return {
         "CONFIG_FILE": target,
@@ -77,13 +78,24 @@ def load_config(config_path: Optional[Path | str] = None) -> Dict[str, Any]:
         "BUZZER_PIN": _env_override("BUZZER_PIN", int(gpio["buzzer_pin"]), "int"),
         "ALERT_LED_PIN": _env_override("ALERT_LED_PIN", int(gpio["alert_led_pin"]), "int"),
         "SAFE_LED_PIN": _env_override("SAFE_LED_PIN", int(gpio["safe_led_pin"]), "int"),
+        "BUTTON_PIN": _env_override("BUTTON_PIN", int(gpio.get("button_pin", 24)), "int"),
+        "BUTTON_ACTIVE_LOW": _env_override("BUTTON_ACTIVE_LOW", bool(gpio.get("button_active_low", True)), "bool"),
+        "BUTTON_DEBOUNCE_SEC": _env_override("BUTTON_DEBOUNCE_SEC", float(gpio.get("button_debounce_sec", 0.05)), "float"),
+        "BUTTON_LONG_PRESS_SEC": _env_override("BUTTON_LONG_PRESS_SEC", float(gpio.get("button_long_press_sec", 3.0)), "float"),
+        "BUTTON_VERBOSE_PRESS_SEC": _env_override("BUTTON_VERBOSE_PRESS_SEC", float(gpio.get("button_verbose_press_sec", 10.0)), "float"),
+        "BUTTON_MULTI_TAP_WINDOW_SEC": _env_override("BUTTON_MULTI_TAP_WINDOW_SEC", float(gpio.get("button_multi_tap_window_sec", 1.5)), "float"),
+        "BUTTON_RESTART_TAPS": _env_override("BUTTON_RESTART_TAPS", int(gpio.get("button_restart_taps", 5)), "int"),
+        "BUTTON_SERVICE_NAME": _env_override("BUTTON_SERVICE_NAME", str(gpio.get("button_service_name", "stampede-render.service")), "str"),
         # Camera
         "CAMERA_SOURCE": _env_override("CAMERA_SOURCE", str(camera["source"]), "str"),
         "CAMERA_INDEX": _env_override("CAMERA_INDEX", int(camera["index"]), "int"),
         "CAMERA_CAPTURE_WIDTH": _env_override("CAMERA_CAPTURE_WIDTH", int(camera["capture_width"]), "int"),
         "CAMERA_CAPTURE_HEIGHT": _env_override("CAMERA_CAPTURE_HEIGHT", int(camera["capture_height"]), "int"),
+        "STREAM_WIDTH": _env_override("STREAM_WIDTH", int(camera.get("stream_width", 160)), "int"),
+        "STREAM_HEIGHT": _env_override("STREAM_HEIGHT", int(camera.get("stream_height", 120)), "int"),
         "CAMERA_FPS": _env_override("CAMERA_FPS", int(camera["fps"]), "int"),
         "DEFAULT_VIDEO_MODE": _env_override("DEFAULT_VIDEO_MODE", str(camera["default_video_mode"]), "str"),
+        "INFERENCE_USE_ORIGINAL_RESOLUTION": _env_override("INFERENCE_USE_ORIGINAL_RESOLUTION", bool(camera.get("inference_use_original_resolution", True)), "bool"),
         "INFERENCE_WIDTH": _env_override("INFERENCE_WIDTH", int(camera["inference_width"]), "int"),
         "INFERENCE_HEIGHT": _env_override("INFERENCE_HEIGHT", int(camera["inference_height"]), "int"),
         "INFERENCE_INTERVAL_SEC": _env_override("INFERENCE_INTERVAL_SEC", float(camera["inference_interval_sec"]), "float"),
@@ -108,6 +120,11 @@ def load_config(config_path: Optional[Path | str] = None) -> Dict[str, Any]:
         "ALERT_HISTORY_MAX": _env_override("ALERT_HISTORY_MAX", int(server["alert_history_max"]), "int"),
         "SAVE_ALERT_SNAPSHOTS": _env_override("SAVE_ALERT_SNAPSHOTS", bool(server["save_alert_snapshots"]), "bool"),
         "SNAPSHOT_COOLDOWN_SEC": _env_override("SNAPSHOT_COOLDOWN_SEC", float(server["snapshot_cooldown_sec"]), "float"),
+        # Logging
+        "LOG_FILE": _resolve_path(_env_override("STAMPEDE_LOG_FILE", str(logging_cfg.get("file", "logs.txt")), "str")),
+        "LOG_MAX_BYTES": int(logging_cfg.get("max_bytes", 10 * 1024 * 1024)),
+        "LOG_BACKUP_COUNT": int(logging_cfg.get("backup_count", 0)),
+        "VERBOSE_LOGGING": _env_override("VERBOSE_LOGGING", bool(logging_cfg.get("verbose", False)), "bool"),
     }
 
 
@@ -125,6 +142,20 @@ def get_public_config() -> Dict[str, Any]:
     if isinstance(data.get("render"), dict) and data["render"].get("secret"):
         data["render"]["secret"] = "***"
     return data
+
+
+def set_verbose_logging(enabled: bool) -> None:
+    """Persist logging.verbose in config.json and update module flag."""
+    cfg_path = Path(getattr(sys.modules[__name__], "CONFIG_FILE", DEFAULT_CONFIG_FILE))
+    with open(cfg_path, "r", encoding="utf-8") as fh:
+        data = json.load(fh)
+    data.setdefault("logging", {})["verbose"] = bool(enabled)
+    tmp_path = cfg_path.with_suffix(".json.tmp")
+    with open(tmp_path, "w", encoding="utf-8") as fh:
+        json.dump(data, fh, indent=2)
+        fh.write("\n")
+    os.replace(tmp_path, cfg_path)
+    setattr(sys.modules[__name__], "VERBOSE_LOGGING", bool(enabled))
 
 
 reload_config()

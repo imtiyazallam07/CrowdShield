@@ -401,6 +401,7 @@ def video_feed():
     return Response(
         generate(),
         mimetype="multipart/x-mixed-replace; boundary=frame",
+        headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"},
     )
 
 

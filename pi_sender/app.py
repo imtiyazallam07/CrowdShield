@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import csv
 import logging
+from logging.handlers import RotatingFileHandler
 import os
 import signal
 import sys
@@ -19,17 +20,60 @@ import cv2
 import numpy as np
 
 import config
+from button_handler import ButtonController
 from camera import CameraStream
 from crowd_detector import CSRNetDetector, CrowdInferenceResult
 from render_client import RenderClient
 from safety_engine import SafetyEngine, SafetyEvaluation
 from sensors import SensorMonitor
 
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
-)
+LOG_FORMAT = "%(asctime)s [%(levelname)s] %(name)s: %(message)s"
 logger = logging.getLogger("pi-render-sender")
+_file_handler: Optional[RotatingFileHandler] = None
+
+
+def configure_logging(verbose: bool) -> None:
+    """Configure console logging; write to 10 MB logs.txt ONLY when verbose=True."""
+    global _file_handler
+    level = logging.DEBUG if verbose else logging.INFO
+    root = logging.getLogger()
+    root.setLevel(level)
+    formatter = logging.Formatter(LOG_FORMAT)
+
+    if not any(isinstance(h, logging.StreamHandler) and not isinstance(h, RotatingFileHandler) for h in root.handlers):
+        stream_h = logging.StreamHandler()
+        stream_h.setFormatter(formatter)
+        root.addHandler(stream_h)
+
+    if verbose:
+        if _file_handler is None:
+            config.LOG_FILE.parent.mkdir(parents=True, exist_ok=True)
+            _file_handler = RotatingFileHandler(
+                str(config.LOG_FILE),
+                maxBytes=config.LOG_MAX_BYTES,
+                backupCount=config.LOG_BACKUP_COUNT,
+                encoding="utf-8",
+            )
+            _file_handler.setFormatter(formatter)
+            root.addHandler(_file_handler)
+    else:
+        if _file_handler is not None:
+            root.removeHandler(_file_handler)
+            try:
+                _file_handler.flush()
+                _file_handler.close()
+            except Exception:
+                pass
+            _file_handler = None
+
+    for handler in root.handlers:
+        handler.setLevel(level)
+
+    # Keep third-party camera job-queue debug spam out of logs.txt even in verbose mode
+    logging.getLogger("picamera2").setLevel(logging.INFO)
+
+
+configure_logging(False)
 
 
 class PiRenderOrchestrator:
@@ -39,6 +83,7 @@ class PiRenderOrchestrator:
         self,
         mock_mode: bool = False,
         render_url_override: Optional[str] = None,
+        verbose_mode: bool = False,
     ) -> None:
         config.reload_config()
         self.mock_mode = mock_mode
@@ -52,13 +97,22 @@ class PiRenderOrchestrator:
             fps=config.CAMERA_FPS,
             mock_mode=mock_mode,
         )
+        inf_w = 0 if config.INFERENCE_USE_ORIGINAL_RESOLUTION else config.INFERENCE_WIDTH
+        inf_h = 0 if config.INFERENCE_USE_ORIGINAL_RESOLUTION else config.INFERENCE_HEIGHT
         self.detector = CSRNetDetector(
             model_path=config.MODEL_PATH,
-            input_width=config.INFERENCE_WIDTH,
-            input_height=config.INFERENCE_HEIGHT,
+            input_width=inf_w,
+            input_height=inf_h,
             num_threads=config.TFLITE_NUM_THREADS,
         )
         self.sensors = SensorMonitor(mock_mode=mock_mode)
+        # Always start with verbose mode OFF unless explicitly requested via CLI flag
+        self.verbose_mode = bool(verbose_mode)
+        configure_logging(self.verbose_mode)
+        self.button = ButtonController(
+            mock_mode=mock_mode,
+            on_toggle_verbose=self.toggle_verbose_mode,
+        )
         self.safety_engine = SafetyEngine()
         self.render_client = RenderClient(
             base_url=render_url_override or config.RENDER_URL,
@@ -105,12 +159,20 @@ class PiRenderOrchestrator:
     def start(self) -> None:
         self.camera.start()
         self.sensors.start()
+        self.button.start()
         self.render_client.start()
         self._running = True
         self._raw_thread = threading.Thread(target=self._raw_stream_loop, daemon=True)
         self._raw_thread.start()
         self._worker_thread = threading.Thread(target=self._processing_loop, daemon=True)
         self._worker_thread.start()
+        logger.info("Application services started (verbose=%s).", self.verbose_mode)
+
+    def toggle_verbose_mode(self) -> bool:
+        """Toggle verbose mode; writes logs.txt (max 10 MB) only while verbose is active."""
+        self.verbose_mode = not self.verbose_mode
+        configure_logging(self.verbose_mode)
+        return self.verbose_mode
 
     def _raw_stream_loop(self) -> None:
         """Pushes raw CSI frames at RENDER_RAW_STREAM_FPS without blocking 3s AI."""
@@ -128,11 +190,25 @@ class PiRenderOrchestrator:
                 continue
             last_push_ts = now
 
+            stream_frame = (
+                cv2.resize(
+                    frame_bgr,
+                    (config.STREAM_WIDTH, config.STREAM_HEIGHT),
+                    interpolation=cv2.INTER_AREA,
+                )
+                if (
+                    frame_bgr.shape[1] != config.STREAM_WIDTH
+                    or frame_bgr.shape[0] != config.STREAM_HEIGHT
+                )
+                else frame_bgr
+            )
             ok, raw_buf = cv2.imencode(
-                ".jpg", frame_bgr, [cv2.IMWRITE_JPEG_QUALITY, config.JPEG_QUALITY]
+                ".jpg", stream_frame, [cv2.IMWRITE_JPEG_QUALITY, config.JPEG_QUALITY]
             )
             if ok:
-                self.render_client.push_raw_frame(raw_buf.tobytes())
+                raw_bytes = raw_buf.tobytes()
+                logger.debug("Pushing raw CSI frame (%d bytes)", len(raw_bytes))
+                self.render_client.push_raw_frame(raw_bytes)
 
     def _processing_loop(self) -> None:
         public_cfg = config.get_public_config()
@@ -155,8 +231,20 @@ class PiRenderOrchestrator:
 
             heatmap_bgr = self.detector.render_heatmap_overlay(frame_bgr, crowd_res.density_map)
             self._draw_hud(heatmap_bgr, crowd_res, eval_res)
+            heatmap_stream = (
+                cv2.resize(
+                    heatmap_bgr,
+                    (config.STREAM_WIDTH, config.STREAM_HEIGHT),
+                    interpolation=cv2.INTER_AREA,
+                )
+                if (
+                    heatmap_bgr.shape[1] != config.STREAM_WIDTH
+                    or heatmap_bgr.shape[0] != config.STREAM_HEIGHT
+                )
+                else heatmap_bgr
+            )
             heat_ok, heat_buf = cv2.imencode(
-                ".jpg", heatmap_bgr, [cv2.IMWRITE_JPEG_QUALITY, config.JPEG_QUALITY]
+                ".jpg", heatmap_stream, [cv2.IMWRITE_JPEG_QUALITY, config.JPEG_QUALITY]
             )
 
             display_count = (
@@ -184,7 +272,7 @@ class PiRenderOrchestrator:
                     "mean_density": round(crowd_res.mean_density, 6),
                     "inference_ms": round(crowd_res.inference_ms, 1),
                     "model": config.MODEL_PATH.name,
-                    "input_resolution": [config.INFERENCE_WIDTH, config.INFERENCE_HEIGHT],
+                    "input_resolution": [crowd_res.input_shape[1], crowd_res.input_shape[0]],
                 },
                 "sensors": sensor_snap.to_dict(),
                 "score_breakdown": eval_res.score_breakdown,
@@ -203,9 +291,16 @@ class PiRenderOrchestrator:
 
             with self._lock:
                 self._latest_payload = payload
-                status_changed = eval_res.status != self._last_status
+                prev_status = self._last_status
+                status_changed = eval_res.status != prev_status
                 self._last_status = eval_res.status
                 self._history.append(payload)
+
+            if status_changed:
+                if eval_res.status in ("STAMPEDE_DETECTED", "FIRE_ALERT", "CRITICAL_EMERGENCY", "WARNING"):
+                    logger.warning("Application alert state changed: %s -> %s", prev_status, eval_res.status)
+                else:
+                    logger.info("Application state changed: %s -> %s", prev_status, eval_res.status)
 
             event_type = "alert" if (status_changed and eval_res.status != "SAFE") else "telemetry"
             self.render_client.push_telemetry(
@@ -224,19 +319,20 @@ class PiRenderOrchestrator:
             ):
                 self._last_snapshot_ts = time.time()
                 fname = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S") + f"_{eval_res.status}.jpg"
-                (config.SNAPSHOT_DIR / fname).write_bytes(heat_buf.tobytes())
-
-            logger.info(
-                "Status=%s | Safety=%.1f | Crowd=%.1f | MQ135=%s | Sound=%s | RenderSent=%d",
-                eval_res.status,
-                eval_res.safety_score,
-                display_count,
-                "TRIG" if sensor_snap.mq135_triggered else "CLEAR",
-                sensor_snap.hw484_panic_level,
-                self.render_client.sent_telemetry,
-            )
+                try:
+                    (config.SNAPSHOT_DIR / fname).write_bytes(heat_buf.tobytes())
+                    logger.info("Saved alert snapshot: %s", fname)
+                except OSError as exc:
+                    logger.error("Failed to save alert snapshot %s: %s", fname, exc)
 
             elapsed = time.time() - loop_start
+            logger.debug(
+                "Processing cycle finished in %.0f ms (sent_telemetry=%d, sent_frames=%d, failed=%d)",
+                elapsed * 1000.0,
+                self.render_client.sent_telemetry,
+                self.render_client.sent_frames,
+                self.render_client.failed_count,
+            )
             time.sleep(max(0.05, config.INFERENCE_INTERVAL_SEC - elapsed))
 
     @staticmethod
@@ -280,6 +376,7 @@ class PiRenderOrchestrator:
             if t is not None:
                 t.join(timeout=2.5)
         self.render_client.stop()
+        self.button.stop()
         self.camera.stop()
         self.sensors.stop()
 
@@ -319,17 +416,23 @@ def main() -> None:
     parser.add_argument("--config", metavar="FILE", help="Path to config.json.")
     parser.add_argument("--render-url", metavar="URL", help="Override render.url from config.json.")
     parser.add_argument("--img", metavar="FILE", help="Single-image headcount mode (no server/push).")
+    parser.add_argument("--verbose", action="store_true", help="Enable verbose DEBUG logging to logs.txt.")
     parser.add_argument("--mock", action="store_true", help="Use synthetic camera & mock GPIO sensors.")
     args = parser.parse_args()
 
     if args.config:
         os.environ["STAMPEDE_CONFIG_FILE"] = str(Path(args.config).resolve())
     config.reload_config(args.config)
+    configure_logging(bool(args.verbose))
 
     if args.img:
         sys.exit(run_single_image(args.img))
 
-    orch = PiRenderOrchestrator(mock_mode=args.mock, render_url_override=args.render_url)
+    orch = PiRenderOrchestrator(
+        mock_mode=args.mock,
+        render_url_override=args.render_url,
+        verbose_mode=bool(args.verbose),
+    )
     orch.start()
 
     def _shutdown(signum, frame):

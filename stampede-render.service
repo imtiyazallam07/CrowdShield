@@ -1,0 +1,15 @@
+[Unit]
+Description=Stampede Detection & Fire Alert System (Raspberry Pi -> Render)
+After=network.target
+
+[Service]
+Type=simple
+User=quantum
+WorkingDirectory=/home/quantum/Stampede detected and Fire alert system - Render
+ExecStart="/home/quantum/Stampede detected and Fire alert system - Render/run_pi.sh"
+Restart=always
+RestartSec=5
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=multi-user.target

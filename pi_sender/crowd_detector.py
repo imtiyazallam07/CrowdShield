@@ -81,7 +81,8 @@ class CSRNetDetector:
         self.input_details = self.interpreter.get_input_details()
         self.output_details = self.interpreter.get_output_details()
         self._allocated_hw: Optional[Tuple[int, int]] = None
-        self._ensure_input_shape(self.input_height, self.input_width)
+        if self.input_height > 0 and self.input_width > 0:
+            self._ensure_input_shape(self.input_height, self.input_width)
 
     def _ensure_input_shape(self, height: int, width: int) -> None:
         """Resize the dynamic NHWC tensor only when dimensions change."""
@@ -97,8 +98,11 @@ class CSRNetDetector:
 
     @staticmethod
     def preprocess_bgr(frame_bgr: np.ndarray, width: int, height: int) -> np.ndarray:
-        """Resize BGR frame, convert to RGB, apply ImageNet normalization, return NHWC."""
-        resized = cv2.resize(frame_bgr, (width, height), interpolation=cv2.INTER_AREA)
+        """Convert BGR frame to RGB (resizing only if needed), normalize, return NHWC."""
+        if frame_bgr.shape[1] != width or frame_bgr.shape[0] != height:
+            resized = cv2.resize(frame_bgr, (width, height), interpolation=cv2.INTER_AREA)
+        else:
+            resized = frame_bgr
         rgb = cv2.cvtColor(resized, cv2.COLOR_BGR2RGB).astype(np.float32) / 255.0
         normalized = (rgb - IMAGENET_MEAN) / IMAGENET_STD
         return np.expand_dims(normalized, axis=0).astype(np.float32)
@@ -106,8 +110,10 @@ class CSRNetDetector:
     def predict(self, frame_bgr: np.ndarray) -> CrowdInferenceResult:
         """Run CSRNet inference on a BGR image and return crowd count & density map."""
         t0 = time.perf_counter()
-        self._ensure_input_shape(self.input_height, self.input_width)
-        tensor_in = self.preprocess_bgr(frame_bgr, self.input_width, self.input_height)
+        target_w = self.input_width if self.input_width > 0 else frame_bgr.shape[1]
+        target_h = self.input_height if self.input_height > 0 else frame_bgr.shape[0]
+        self._ensure_input_shape(target_h, target_w)
+        tensor_in = self.preprocess_bgr(frame_bgr, target_w, target_h)
 
         self.interpreter.set_tensor(self.input_details[0]["index"], tensor_in)
         self.interpreter.invoke()
@@ -130,7 +136,7 @@ class CSRNetDetector:
             mean_density=mean_density,
             inference_ms=elapsed_ms,
             density_map=density_map,
-            input_shape=(self.input_height, self.input_width),
+            input_shape=(target_h, target_w),
         )
 
     @staticmethod
