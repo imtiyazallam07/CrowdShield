@@ -56,19 +56,12 @@ body {
   padding: 4px 8px 22px;
 }
 
-.brand-badge {
-  width: 32px;
-  height: 32px;
-  border-radius: 9px;
-  background: var(--green);
-  color: #ffffff;
-  display: grid;
-  place-items: center;
-}
-
-.brand-badge svg {
-  width: 18px;
-  height: 18px;
+.brand-logo {
+  width: 38px;
+  height: 38px;
+  object-fit: contain;
+  display: block;
+  flex-shrink: 0;
 }
 
 .brand-name {

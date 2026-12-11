@@ -1,7 +1,7 @@
 """Render Cloud Backend & Frontend Server for the Stampede & Fire Alert System.
 
 Receives live telemetry, alerts, and camera frames pushed from the Raspberry Pi 4B
-and serves the Sentinel (index.html) and Developer (dev.html) dashboards.
+and serves the CrowdShield (index.html) and Developer (dev.html) dashboards.
 """
 
 from __future__ import annotations
@@ -253,7 +253,7 @@ def add_cors_headers(response: Response) -> Response:
     return response
 
 
-# ---------------- Frontend Routes (Exact Sentinel + Dev UI) ----------------
+# ---------------- Frontend Routes (CrowdShield + Dev UI) ----------------
 @app.route("/", methods=["GET"])
 def serve_index():
     return send_from_directory(FRONTEND_DIR, "index.html")

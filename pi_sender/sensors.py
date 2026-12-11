@@ -126,7 +126,8 @@ class SensorMonitor:
             if self.enable_actuators:
                 self._buzzer_dev = Buzzer(config.BUZZER_PIN)
                 self._alert_led_dev = LED(config.ALERT_LED_PIN)
-                self._safe_led_dev = LED(config.SAFE_LED_PIN)
+                if config.SAFE_LED_PIN > 0 and config.SAFE_LED_PIN != config.STATUS_LED_PIN:
+                    self._safe_led_dev = LED(config.SAFE_LED_PIN)
 
             self.gpio_backend = "gpiozero"
             return True
@@ -163,7 +164,10 @@ class SensorMonitor:
             )
 
             if self.enable_actuators:
-                for pin in (config.BUZZER_PIN, config.ALERT_LED_PIN, config.SAFE_LED_PIN):
+                actuator_pins = [config.BUZZER_PIN, config.ALERT_LED_PIN]
+                if config.SAFE_LED_PIN > 0 and config.SAFE_LED_PIN != config.STATUS_LED_PIN:
+                    actuator_pins.append(config.SAFE_LED_PIN)
+                for pin in actuator_pins:
                     GPIO.setup(pin, GPIO.OUT, initial=GPIO.LOW)
 
             self._rpi_gpio = GPIO
@@ -290,15 +294,18 @@ class SensorMonitor:
                 if is_critical:
                     self._buzzer_dev.on()
                     self._alert_led_dev.on()
-                    self._safe_led_dev.off()
+                    if self._safe_led_dev is not None:
+                        self._safe_led_dev.off()
                 elif is_warning:
                     self._buzzer_dev.off()
                     self._alert_led_dev.on()
-                    self._safe_led_dev.off()
+                    if self._safe_led_dev is not None:
+                        self._safe_led_dev.off()
                 else:
                     self._buzzer_dev.off()
                     self._alert_led_dev.off()
-                    self._safe_led_dev.on()
+                    if self._safe_led_dev is not None:
+                        self._safe_led_dev.on()
             except Exception as exc:
                 logger.debug("Actuator update skipped: %s", exc)
 
@@ -306,7 +313,8 @@ class SensorMonitor:
             GPIO = self._rpi_gpio
             GPIO.output(config.BUZZER_PIN, GPIO.HIGH if is_critical else GPIO.LOW)
             GPIO.output(config.ALERT_LED_PIN, GPIO.HIGH if (is_critical or is_warning) else GPIO.LOW)
-            GPIO.output(config.SAFE_LED_PIN, GPIO.LOW if (is_critical or is_warning) else GPIO.HIGH)
+            if config.SAFE_LED_PIN > 0 and config.SAFE_LED_PIN != config.STATUS_LED_PIN:
+                GPIO.output(config.SAFE_LED_PIN, GPIO.LOW if (is_critical or is_warning) else GPIO.HIGH)
 
     def stop(self) -> None:
         self._running = False

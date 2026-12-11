@@ -26,6 +26,7 @@ from crowd_detector import CSRNetDetector, CrowdInferenceResult
 from render_client import RenderClient
 from safety_engine import SafetyEngine, SafetyEvaluation
 from sensors import SensorMonitor
+from status_led import StatusLedController
 
 LOG_FORMAT = "%(asctime)s [%(levelname)s] %(name)s: %(message)s"
 logger = logging.getLogger("pi-render-sender")
@@ -113,6 +114,7 @@ class PiRenderOrchestrator:
             mock_mode=mock_mode,
             on_toggle_verbose=self.toggle_verbose_mode,
         )
+        self.status_led = StatusLedController(mock_mode=mock_mode)
         self.safety_engine = SafetyEngine()
         self.render_client = RenderClient(
             base_url=render_url_override or config.RENDER_URL,
@@ -120,6 +122,7 @@ class PiRenderOrchestrator:
             timeout_sec=config.RENDER_TIMEOUT_SEC,
             telemetry_queue_max=config.RENDER_TELEMETRY_QUEUE_MAX,
             frame_queue_max=config.RENDER_FRAME_QUEUE_MAX,
+            on_status_change=self.status_led.set_online,
         )
 
         self._lock = threading.Lock()
@@ -157,6 +160,7 @@ class PiRenderOrchestrator:
                 )
 
     def start(self) -> None:
+        self.status_led.start()
         self.camera.start()
         self.sensors.start()
         self.button.start()
@@ -379,6 +383,7 @@ class PiRenderOrchestrator:
         self.button.stop()
         self.camera.stop()
         self.sensors.stop()
+        self.status_led.stop()
 
 
 def run_single_image(image_path: str) -> int:

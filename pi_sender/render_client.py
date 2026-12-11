@@ -12,7 +12,7 @@ import queue
 import ssl
 import threading
 from datetime import datetime, timezone
-from typing import Dict, Optional
+from typing import Callable, Dict, Optional
 from urllib.parse import urlparse
 
 logger = logging.getLogger(__name__)
@@ -33,6 +33,7 @@ class RenderClient:
         telemetry_queue_max: int = 2,
         frame_queue_max: int = 1,
         retry_interval_sec: float = 3.0,
+        on_status_change: Optional[Callable[[bool], None]] = None,
     ) -> None:
         self.base_url = (base_url or "").strip().rstrip("/")
         self.secret = secret or ""
@@ -51,6 +52,7 @@ class RenderClient:
         self._running = False
         self._stop_event = threading.Event()
         self._online: Optional[bool] = None
+        self._on_status_change = on_status_change
         self._t_thread: Optional[threading.Thread] = None
         self._f_thread: Optional[threading.Thread] = None
         self._thread_local = threading.local()
@@ -122,14 +124,23 @@ class RenderClient:
             return
         self._enqueue_drop_oldest(self._frame_q, raw_jpeg)
 
+    def _notify_status(self, online: bool) -> None:
+        if self._on_status_change is not None:
+            try:
+                self._on_status_change(online)
+            except Exception as exc:
+                logger.debug("Status change callback error: %s", exc)
+
     def _mark_online(self) -> None:
         if self._online is not True:
             self._online = True
+            self._notify_status(True)
             logger.info("Connected to Render server at %s", self.base_url)
 
     def _mark_offline(self, reason: str) -> None:
         if self._online is not False:
             self._online = False
+            self._notify_status(False)
             logger.warning(
                 "No internet / Render unreachable (%s). Waiting for connection...",
                 reason,

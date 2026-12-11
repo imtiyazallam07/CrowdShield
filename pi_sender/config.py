@@ -77,7 +77,17 @@ def load_config(config_path: Optional[Path | str] = None) -> Dict[str, Any]:
         "ENABLE_OUTPUT_ACTUATORS": _env_override("ENABLE_OUTPUT_ACTUATORS", bool(gpio["enable_output_actuators"]), "bool"),
         "BUZZER_PIN": _env_override("BUZZER_PIN", int(gpio["buzzer_pin"]), "int"),
         "ALERT_LED_PIN": _env_override("ALERT_LED_PIN", int(gpio["alert_led_pin"]), "int"),
-        "SAFE_LED_PIN": _env_override("SAFE_LED_PIN", int(gpio["safe_led_pin"]), "int"),
+        "SAFE_LED_PIN": _env_override(
+            "SAFE_LED_PIN",
+            int(gpio["safe_led_pin"]) if gpio.get("safe_led_pin") not in (None, "", False) else -1,
+            "int",
+        ),
+        "STATUS_LED_PIN": _env_override(
+            "STATUS_LED_PIN",
+            int(gpio.get("status_led_pin", 25)) if gpio.get("status_led_pin", 25) not in (None, "", False) else -1,
+            "int",
+        ),
+        "STATUS_LED_BLINK_SEC": _env_override("STATUS_LED_BLINK_SEC", float(gpio.get("status_led_blink_sec", 0.5)), "float"),
         "BUTTON_PIN": _env_override("BUTTON_PIN", int(gpio.get("button_pin", 24)), "int"),
         "BUTTON_ACTIVE_LOW": _env_override("BUTTON_ACTIVE_LOW", bool(gpio.get("button_active_low", True)), "bool"),
         "BUTTON_DEBOUNCE_SEC": _env_override("BUTTON_DEBOUNCE_SEC", float(gpio.get("button_debounce_sec", 0.05)), "float"),
